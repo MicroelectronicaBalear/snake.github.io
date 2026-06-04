@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nokia Snake</title>
+    <!-- Fuente retro pixelada -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --nokia-bg: #c7f0d8; /* Verde pantalla LCD */
+            --nokia-pixel: #43523d; /* Color píxel oscuro */
+            --phone-body: #333399; /* Azul Nokia clásico */
+            --phone-accent: #e0e0e0;
+        }
+
+        body {
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Press Start 2P', cursive;
+            user-select: none;
+        }
+
+        /* Carcasa del teléfono */
+        .phone {
+            background-color: var(--phone-body);
+            width: 320px;
+            height: 600px;
+            border-radius: 40px 40px 50px 50px;
+            padding: 30px 20px;
+            box-shadow: 
+                inset 5px 5px 15px rgba(255,255,255,0.2),
+                inset -5px -5px 15px rgba(0,0,0,0.4),
+                10px 10px 30px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            border: 4px solid #222266;
+        }
+
+        /* Logo Nokia simulado */
+        .brand {
+            color: #fff;
+            font-family: sans-serif;
+            font-weight: bold;
+            font-size: 18px;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            opacity: 0.8;
+        }
+
+        /* Marco de la pantalla */
+        .screen-bezel {
+            background-color: #555;
+            padding: 15px 25px;
+            border-radius: 15px 15px 30px 30px;
+            width: 240px;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5);
+            margin-bottom: 30px;
+        }
+
+        /* Pantalla LCD */
+        .lcd {
+            background-color: var(--nokia-bg);
+            width: 100%;
+            height: 200px;
+            border: 2px solid #99a896;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.1);
+            position: relative;
+            image-rendering: pixelated;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+        }
+
+        /* Interfaz de puntuación */
+        .ui-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 10px;
+            color: var(--nokia-pixel);
+            font-size: 10px;
+            border-bottom: 1px solid rgba(67, 82, 61, 0.2);
+        }
+
+        /* Teclado numérico simulado */
+        .keypad {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+            align-items: center;
+        }
+
+        .nav-keys {
+            display: flex;
+            justify-content: space-between;
+            width: 80%;
+            margin-bottom: 10px;
+        }
+
+        .btn-nav {
+            width: 60px;
+            height: 30px;
+            background: #e0e0e0;
+            border: none;
+            border-radius: 5px;
+            box-shadow: 0 4px 0 #999;
+            cursor: pointer;
+        }
+        
+        .btn-nav:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #999;
+        }
+
+        .d-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .btn {
+            width: 50px;
+            height: 35px;
+            background: #fff;
+            border: none;
+            border-radius: 10px 10px 15px 15px;
+            box-shadow: 0 4px 0 #ccc;
+            font-family: sans-serif;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #ccc;
+        }
+
+        .btn-center {
+            background: #e0e0e0;
+            grid-column: 2;
+            grid-row: 2;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            margin: 5px auto;
+        }
+
+        /* Mensaje de Game Over */
+        #message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--nokia-pixel);
+            text-align: center;
+            display: none;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="phone">
+        <div class="brand">NOKIA</div>
+        
+        <div class="screen-bezel">
+            <div class="lcd">
+                <div class="ui-bar">
+                    <span>SCORE: <span id="score">0</span></span>
+                    <span>HIGH: <span id="highScore">0</span></span>
+                </div>
+                <canvas id="gameCanvas" width="200" height="140"></canvas>
+                <div id="message">PRESS CENTER<br>TO START</div>
+            </div>
+        </div>
+
+        <div class="keypad">
+            <div class="nav-keys">
+                <button class="btn-nav"></button>
+                <button class="btn-nav" onclick="resetGame()"></button>
+            </div>
+            
+            <div class="d-pad">
+                <div></div>
+                <button class="btn" onclick="changeDirection('UP')">▲</button>
+                <div></div>
+                
+                <button class="btn" onclick="changeDirection('LEFT')">◀</button>
+                <button class="btn btn-center" onclick="resetGame()">OK</button>
+                <button class="btn" onclick="changeDirection('RIGHT')">▶</button>
+                
+                <div></div>
+                <button class="btn" onclick="changeDirection('DOWN')">▼</button>
+                <div></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const highScoreEl = document.getElementById('highScore');
+        const msgEl = document.getElementById('message');
+
+        // Configuración del juego
+        const gridSize = 10; // Tamaño de cada cuadro (pixel art)
+        const tileCountX = canvas.width / gridSize;
+        const tileCountY = canvas.height / gridSize;
+        
+        let score = 0;
+        let highScore = localStorage.getItem('nokiaSnakeHighScore') || 0;
+        highScoreEl.innerText = highScore;
+
+        let snake = [];
+        let food = { x: 10, y: 10 };
+        let dx = 0;
+        let dy = 0;
+        let gameRunning = false;
+        let gameSpeed = 100;
+        let gameLoop;
+
+        // Inicializar
+        function init() {
+            snake = [
+                { x: 10, y: 10 },
+                { x: 9, y: 10 },
+                { x: 8, y: 10 }
+            ];
+            score = 0;
+            dx = 1;
+            dy = 0;
+            scoreEl.innerText = score;
+            placeFood();
+            msgEl.style.display = 'none';
+            gameRunning = true;
+            if (gameLoop) clearInterval(gameLoop);
+            gameLoop = setInterval(update, gameSpeed);
+        }
+
+        function resetGame() {
+            if (!gameRunning) {
+                init();
+            }
+        }
+
+        // Controles de teclado
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning && (e.code === 'Space' || e.code === 'Enter')) {
+                init();
+                return;
+            }
+            
+            const key = e.key;
+            if ((key === 'ArrowUp' || key === 'w') && dy === 0) { dx = 0; dy = -1; }
+            if ((key === 'ArrowDown' || key === 's') && dy === 0) { dx = 0; dy = 1; }
+            if ((key === 'ArrowLeft' || key === 'a') && dx === 0) { dx = -1; dy = 0; }
+            if ((key === 'ArrowRight' || key === 'd') && dx === 0) { dx = 1; dy = 0; }
+        });
+
+        // Controles en pantalla
+        function changeDirection(dir) {
+            if (!gameRunning) return;
+            if (dir === 'UP' && dy === 0) { dx = 0; dy = -1; }
+            if (dir === 'DOWN' && dy === 0) { dx = 0; dy = 1; }
+            if (dir === 'LEFT' && dx === 0) { dx = -1; dy = 0; }
+            if (dir === 'RIGHT' && dx === 0) { dx = 1; dy = 0; }
+        }
+
+        function placeFood() {
+            food.x = Math.floor(Math.random() * tileCountX);
+            food.y = Math.floor(Math.random() * tileCountY);
+            // Evitar que la comida aparezca sobre la serpiente
+            snake.forEach(part => {
+                if (part.x === food.x && part.y === food.y) placeFood();
+            });
+        }
+
+        function update() {
+            // Mover serpiente
+            const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+            // Colisión con paredes
+            if (head.x < 0 || head.x >= tileCountX || head.y < 0 || head.y >= tileCountY) {
+                gameOver();
+                return;
+            }
+
+            // Colisión con uno mismo
+            for (let i = 0; i < snake.length; i++) {
+                if (head.x === snake[i].x && head.y === snake[i].y) {
+                    gameOver();
+                    return;
+                }
+            }
+
+            snake.unshift(head);
+
+            // Comer comida
+            if (head.x === food.x && head.y === food.y) {
+                score += 10;
+                scoreEl.innerText = score;
+                if (score > highScore) {
+                    highScore = score;
+                    highScoreEl.innerText = highScore;
+                    localStorage.setItem('nokiaSnakeHighScore', highScore);
+                }
+                placeFood();
+                // Aumentar velocidad ligeramente
+                if (gameSpeed > 50) {
+                    clearInterval(gameLoop);
+                    gameSpeed -= 2;
+                    gameLoop = setInterval(update, gameSpeed);
+                }
+            } else {
+                snake.pop();
+            }
+
+            draw();
+        }
+
+        function draw() {
+            // Limpiar pantalla (color fondo LCD)
+            ctx.fillStyle = '#c7f0d8';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Dibujar comida (cuadrado relleno)
+            ctx.fillStyle = '#43523d';
+            ctx.fillRect(food.x * gridSize, food.y * gridSize, gridSize - 1, gridSize - 1);
+
+            // Dibujar serpiente
+            snake.forEach((part, index) => {
+                // La cabeza es un poco más oscura o igual
+                ctx.fillStyle = '#43523d';
+                ctx.fillRect(part.x * gridSize, part.y * gridSize, gridSize - 1, gridSize - 1);
+                
+                // Efecto "pixel" interno para estilo retro
+                ctx.fillStyle = '#c7f0d8';
+                ctx.fillRect(part.x * gridSize + 2, part.y * gridSize + 2, gridSize - 5, gridSize - 5);
+                ctx.fillStyle = '#43523d';
+                ctx.fillRect(part.x * gridSize + 3, part.y * gridSize + 3, gridSize - 7, gridSize - 7);
+            });
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            clearInterval(gameLoop);
+            gameSpeed = 100; // Reset velocidad
+            msgEl.innerHTML = `GAME OVER<br>SCORE: ${score}<br><br>PRESS OK`;
+            msgEl.style.display = 'block';
+        }
+
+        // Dibujar estado inicial
+        msgEl.style.display = 'block';
+        draw();
+
+    </script>
+</body>
+</html>   
